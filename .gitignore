@@ -1,1 +1,5 @@
 /target
+
+# Local HTTPS interception CA (never commit private keys)
+rserver-ca.crt
+rserver-ca.key

@@ -132,6 +132,38 @@ impl TlsMaterials {
     }
 }
 
+/// Result of adding the local CA to a client CA bundle.
+#[derive(Debug, PartialEq, Eq)]
+pub enum CaInstallResult {
+    Installed,
+    AlreadyInstalled,
+}
+
+/// Append `cert_pem` to `bundle_path` so clients that use this bundle trust the
+/// proxy CA without extra command-line flags. A backup of the original bundle
+/// is kept at `<bundle_path>.rserver.bak`.
+pub fn install_ca_cert(cert_pem: &str, bundle_path: &str) -> Result<CaInstallResult, BoxError> {
+    let ca_block = cert_pem.trim();
+    let bundle = std::fs::read_to_string(bundle_path)?;
+    if bundle.contains(ca_block) {
+        return Ok(CaInstallResult::AlreadyInstalled);
+    }
+
+    let backup_path = format!("{}.rserver.bak", bundle_path);
+    if !Path::new(&backup_path).exists() {
+        std::fs::write(&backup_path, bundle.as_bytes())?;
+    }
+
+    let mut updated = bundle;
+    if !updated.ends_with('\n') {
+        updated.push('\n');
+    }
+    updated.push_str(ca_block);
+    updated.push('\n');
+    std::fs::write(bundle_path, updated.as_bytes())?;
+    Ok(CaInstallResult::Installed)
+}
+
 /// Write PEM data with restrictive permissions for private keys.
 fn write_pem(path: &str, contents: &str, mode: u32) -> std::io::Result<()> {
     let mut options = OpenOptions::new();
@@ -149,7 +181,7 @@ fn write_pem(path: &str, contents: &str, mode: u32) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::TlsMaterials;
+    use super::{install_ca_cert, CaInstallResult, TlsMaterials};
 
     fn temp_paths(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("rserver-ca-test-{}-{}", name, std::process::id()));
@@ -189,5 +221,29 @@ mod tests {
         assert!(result.is_err());
 
         std::fs::remove_dir_all(cert.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn installs_ca_into_bundle_once() {
+        let dir = std::env::temp_dir().join(format!("rserver-bundle-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let bundle = dir.join("ca-bundle.crt");
+        std::fs::write(&bundle, "existing-ca\n").unwrap();
+
+        let ca = "-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----\n";
+        assert_eq!(
+            install_ca_cert(ca, bundle.to_str().unwrap()).unwrap(),
+            CaInstallResult::Installed
+        );
+        assert_eq!(
+            install_ca_cert(ca, bundle.to_str().unwrap()).unwrap(),
+            CaInstallResult::AlreadyInstalled
+        );
+        let contents = std::fs::read_to_string(&bundle).unwrap();
+        assert!(contents.starts_with("existing-ca\n"));
+        assert!(contents.contains("TEST"));
+        assert!(std::path::Path::new(&format!("{}.rserver.bak", bundle.to_str().unwrap())).exists());
+
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

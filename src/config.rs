@@ -11,6 +11,8 @@ pub struct Config {
     pub decipher_https: bool,
     pub ca_cert_path: String,
     pub ca_key_path: String,
+    pub install_ca: bool,
+    pub ca_bundle_path: String,
 }
 
 impl Config {
@@ -23,6 +25,8 @@ impl Config {
         decipher_https: bool,
         ca_cert_path: String,
         ca_key_path: String,
+        install_ca: bool,
+        ca_bundle_path: String,
     ) -> Self {
         Config {
             host,
@@ -33,6 +37,8 @@ impl Config {
             decipher_https,
             ca_cert_path,
             ca_key_path,
+            install_ca,
+            ca_bundle_path,
         }
     }
 }
@@ -48,6 +54,8 @@ impl Default for Config {
             decipher_https: true,
             ca_cert_path: String::from("rserver-ca.crt"),
             ca_key_path: String::from("rserver-ca.key"),
+            install_ca: false,
+            ca_bundle_path: String::from("/etc/ssl/certs/ca-certificates.crt"),
         }
     }
 }
@@ -69,6 +77,8 @@ impl From<CliOption> for Config {
             decipher_https: matches!(cli_option.decipher_https.as_str(), "true"),
             ca_cert_path: cli_option.ca_cert_path,
             ca_key_path: cli_option.ca_key_path,
+            install_ca: matches!(cli_option.install_ca.as_str(), "true"),
+            ca_bundle_path: cli_option.ca_bundle_path,
         }
     }
 }

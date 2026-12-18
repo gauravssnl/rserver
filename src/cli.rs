@@ -37,6 +37,14 @@ pub struct CliOption {
     /// Path to the local CA private key (PEM); loaded if it exists, otherwise generated
     #[structopt(long, default_value = "rserver-ca.key")]
     pub ca_key_path: String,
+
+    /// Append the local CA to the system CA bundle so clients trust it automatically
+    #[structopt(long, default_value = "false")]
+    pub install_ca: String,
+
+    /// System CA bundle to update when --install-ca is true
+    #[structopt(long, default_value = "/etc/ssl/certs/ca-certificates.crt")]
+    pub ca_bundle_path: String,
 }
 
 impl CliOption {

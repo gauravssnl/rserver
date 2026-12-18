@@ -7,7 +7,11 @@ use tokio::{
 };
 use tokio_rustls::{TlsAcceptor, TlsConnector};
 
-use crate::{config::Config, tls::TlsMaterials, Request};
+use crate::{
+    config::Config,
+    tls::{install_ca_cert, CaInstallResult, TlsMaterials},
+    Request,
+};
 
 /// RServer's Server struct.
 pub struct Server {
@@ -59,6 +63,24 @@ impl Server {
                     "HTTPS deciphering enabled. Generated persistent CA certificate {} (key: {})",
                     self.config.ca_cert_path, self.config.ca_key_path
                 );
+            }
+            if self.config.install_ca {
+                let cert_pem = std::fs::read_to_string(&self.config.ca_cert_path)
+                    .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
+                match install_ca_cert(&cert_pem, &self.config.ca_bundle_path) {
+                    Ok(CaInstallResult::Installed) => println!(
+                        "Installed local CA into system CA bundle {} (backup at {}.rserver.bak)",
+                        self.config.ca_bundle_path, self.config.ca_bundle_path
+                    ),
+                    Ok(CaInstallResult::AlreadyInstalled) => println!(
+                        "Local CA is already present in system CA bundle {}",
+                        self.config.ca_bundle_path
+                    ),
+                    Err(e) => eprintln!(
+                        "Could not install local CA into {}: {}. Clients must trust {} manually.",
+                        self.config.ca_bundle_path, e, self.config.ca_cert_path
+                    ),
+                }
             }
             Some(tls)
         } else {

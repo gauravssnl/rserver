@@ -32,6 +32,14 @@ rserver --ca-cert-path /etc/rserver/ca.crt --ca-key-path /etc/rserver/ca.key
 
 If only one of the two files exists, RServer exits with an error instead of silently generating a new CA that clients do not trust.
 
+To avoid configuring every client, start RServer with `--install-ca true`. It appends the CA to the system CA bundle (default `/etc/ssl/certs/ca-certificates.crt`, configurable with `--ca-bundle-path`) and keeps a backup at `<bundle>.rserver.bak`. This makes commands that use the system bundle work without `--cacert`, for example:
+
+```shell
+HTTPS_PROXY=127.0.0.1:8080 curl https://m.facebook.com -v
+```
+
+Installing a CA into the system trust store affects all local clients, so use it only for a development/interception proxy you control.
+
 If you directly want to test RServer installation without doing the above step, please run the below command :
 ```shell
 https_proxy=127.0.0.1:8080 curl --cacert rserver-ca.crt https://www.google.com
@@ -54,6 +62,8 @@ https_proxy=127.0.0.1:8080 curl --cacert rserver-ca.crt https://www.google.com
         --decipher-https <decipher-https>      Decipher HTTPS traffic [default: true]
         --ca-cert-path <ca-cert-path>          Local CA certificate path [default: rserver-ca.crt]
         --ca-key-path <ca-key-path>            Local CA private key path [default: rserver-ca.key]
+        --install-ca <install-ca>              Add local CA to system CA bundle [default: false]
+        --ca-bundle-path <ca-bundle-path>      System CA bundle path [default: /etc/ssl/certs/ca-certificates.crt]
 
 ####  To use rsever  Rust library , please see the below example :
 
