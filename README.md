@@ -22,7 +22,15 @@ rserver
 
 Please set the browser/system proxy as host 127.0.0.1 and port 8080 (default port of RServer) to use Rserver for intercepting all requests.
 
-HTTPS (TLS) traffic is deciphered by default. On startup, RServer generates a local CA certificate (written to `rserver-ca.crt` by default) and signs a per-host certificate for each HTTPS destination. Clients must be configured to trust this CA (e.g. `curl --cacert rserver-ca.crt`) or certificate verification must be disabled. The deciphered HTTP request and response are printed in the server log. Use `--decipher-https false` to fall back to the original opaque CONNECT tunnel.
+HTTPS (TLS) traffic is deciphered by default. The local CA is **persistent**: if `rserver-ca.crt` and `rserver-ca.key` exist they are loaded on startup; otherwise a new pair is generated and saved there (private key with `0600` permissions). Restarting RServer therefore keeps the same CA, so clients only need to trust it once. RServer signs a per-host certificate for each HTTPS destination with that CA. Clients must trust the CA (e.g. `curl --cacert rserver-ca.crt`) or disable verification. The deciphered HTTP request and response are printed in the server log. Use `--decipher-https false` to fall back to the original opaque CONNECT tunnel.
+
+If you move the CA files, pass both paths explicitly so the same CA is reused:
+
+```shell
+rserver --ca-cert-path /etc/rserver/ca.crt --ca-key-path /etc/rserver/ca.key
+```
+
+If only one of the two files exists, RServer exits with an error instead of silently generating a new CA that clients do not trust.
 
 If you directly want to test RServer installation without doing the above step, please run the below command :
 ```shell
@@ -44,7 +52,8 @@ https_proxy=127.0.0.1:8080 curl --cacert rserver-ca.crt https://www.google.com
         --proxy-host <proxy-host>              Proxy host
         --proxy-port <proxy-port>              Proxy port
         --decipher-https <decipher-https>      Decipher HTTPS traffic [default: true]
-        --ca-cert-path <ca-cert-path>          Path for generated CA certificate [default: rserver-ca.crt]
+        --ca-cert-path <ca-cert-path>          Local CA certificate path [default: rserver-ca.crt]
+        --ca-key-path <ca-key-path>            Local CA private key path [default: rserver-ca.key]
 
 ####  To use rsever  Rust library , please see the below example :
 
@@ -62,6 +71,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 # Changelog
+- Persistent local CA (certificate + key) reused across restarts.
 - Asynchronous server.
 - Add HTTPS / CONNECT method support.
 - Minor bug fixes & other improvements.

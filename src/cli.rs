@@ -30,9 +30,13 @@ pub struct CliOption {
     #[structopt(long, default_value = "true")]
     pub decipher_https: String,
 
-    /// Path to write the generated local CA certificate (PEM)
+    /// Path to the local CA certificate (PEM); loaded if it exists, otherwise generated
     #[structopt(long, default_value = "rserver-ca.crt")]
     pub ca_cert_path: String,
+
+    /// Path to the local CA private key (PEM); loaded if it exists, otherwise generated
+    #[structopt(long, default_value = "rserver-ca.key")]
+    pub ca_key_path: String,
 }
 
 impl CliOption {

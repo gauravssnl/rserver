@@ -38,17 +38,28 @@ impl Server {
         println!("Serving on {}", address);
 
         let tls = if self.config.decipher_https {
-            let tls = match TlsMaterials::new() {
+            let tls = match TlsMaterials::load_or_create(
+                &self.config.ca_cert_path,
+                &self.config.ca_key_path,
+            ) {
                 Ok(tls) => Arc::new(tls),
-                Err(e) => return Err(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()).into()),
+                Err(e) => {
+                    return Err(
+                        std::io::Error::new(std::io::ErrorKind::Other, e.to_string()).into(),
+                    )
+                }
             };
-            if let Err(e) = tls.write_ca_cert(&self.config.ca_cert_path) {
-                return Err(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()).into());
+            if tls.ca_loaded_from_disk {
+                println!(
+                    "HTTPS deciphering enabled. Loaded existing CA certificate from {} (key: {})",
+                    self.config.ca_cert_path, self.config.ca_key_path
+                );
+            } else {
+                println!(
+                    "HTTPS deciphering enabled. Generated persistent CA certificate {} (key: {})",
+                    self.config.ca_cert_path, self.config.ca_key_path
+                );
             }
-            println!(
-                "HTTPS deciphering enabled. Local CA certificate written to {}",
-                self.config.ca_cert_path
-            );
             Some(tls)
         } else {
             None
