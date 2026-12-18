@@ -25,6 +25,14 @@ pub struct CliOption {
     /// Proxy port
     #[structopt(long, required_if("enable-proxy", "true"))]
     pub proxy_port: Option<i32>,
+
+    /// Decipher HTTPS (TLS) traffic using a locally generated CA
+    #[structopt(long, default_value = "true")]
+    pub decipher_https: String,
+
+    /// Path to write the generated local CA certificate (PEM)
+    #[structopt(long, default_value = "rserver-ca.crt")]
+    pub ca_cert_path: String,
 }
 
 impl CliOption {

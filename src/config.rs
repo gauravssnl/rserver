@@ -8,6 +8,8 @@ pub struct Config {
     pub enable_proxy: bool,
     pub proxy_host: String,
     pub proxy_port: i32,
+    pub decipher_https: bool,
+    pub ca_cert_path: String,
 }
 
 impl Config {
@@ -17,6 +19,8 @@ impl Config {
         enable_proxy: bool,
         proxy_host: String,
         proxy_port: i32,
+        decipher_https: bool,
+        ca_cert_path: String,
     ) -> Self {
         Config {
             host,
@@ -24,6 +28,8 @@ impl Config {
             enable_proxy,
             proxy_host,
             proxy_port,
+            decipher_https,
+            ca_cert_path,
         }
     }
 }
@@ -36,6 +42,8 @@ impl Default for Config {
             enable_proxy: false,
             proxy_host: String::default(),
             proxy_port: i32::default(),
+            decipher_https: true,
+            ca_cert_path: String::from("rserver-ca.crt"),
         }
     }
 }
@@ -54,6 +62,8 @@ impl From<CliOption> for Config {
                 Some(p) => p,
                 _ => i32::default(),
             },
+            decipher_https: matches!(cli_option.decipher_https.as_str(), "true"),
+            ca_cert_path: cli_option.ca_cert_path,
         }
     }
 }

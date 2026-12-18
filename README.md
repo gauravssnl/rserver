@@ -22,9 +22,11 @@ rserver
 
 Please set the browser/system proxy as host 127.0.0.1 and port 8080 (default port of RServer) to use Rserver for intercepting all requests.
 
+HTTPS (TLS) traffic is deciphered by default. On startup, RServer generates a local CA certificate (written to `rserver-ca.crt` by default) and signs a per-host certificate for each HTTPS destination. Clients must be configured to trust this CA (e.g. `curl --cacert rserver-ca.crt`) or certificate verification must be disabled. The deciphered HTTP request and response are printed in the server log. Use `--decipher-https false` to fall back to the original opaque CONNECT tunnel.
+
 If you directly want to test RServer installation without doing the above step, please run the below command :
 ```shell
-https_proxy=127.0.0.1:8080 curl https://www.google.com
+https_proxy=127.0.0.1:8080 curl --cacert rserver-ca.crt https://www.google.com
 ```
 
 # Usage
@@ -36,11 +38,13 @@ https_proxy=127.0.0.1:8080 curl https://www.google.com
     -V, --version    Prints version information
     
     OPTIONS:
-        --enable-proxy <enable-proxy>    Enable proxy flag [default: false]
-    -h, --host <host>                    Server host [default: 127.0.0.1]
-    -p, --port <port>                    Server port [default: 8080]
-        --proxy-host <proxy-host>        Proxy host
-        --proxy-port <proxy-port>        Proxy port
+        --enable-proxy <enable-proxy>          Enable proxy flag [default: false]
+    -h, --host <host>                          Server host [default: 127.0.0.1]
+    -p, --port <port>                          Server port [default: 8080]
+        --proxy-host <proxy-host>              Proxy host
+        --proxy-port <proxy-port>              Proxy port
+        --decipher-https <decipher-https>      Decipher HTTPS traffic [default: true]
+        --ca-cert-path <ca-cert-path>          Path for generated CA certificate [default: rserver-ca.crt]
 
 ####  To use rsever  Rust library , please see the below example :
 
