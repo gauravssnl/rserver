@@ -1,8 +1,10 @@
 package com.gauravssnl.rserver;
 
 import android.app.Notification;
+import android.app.Notification.Action;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -208,6 +210,25 @@ public class RServerService extends Service {
                 .setContentText(text)
                 .setSmallIcon(android.R.drawable.stat_sys_upload)
                 .setOngoing(true);
+
+        // Tapping the notification opens the app's UI.
+        Intent openIntent = new Intent(this, MainActivity.class);
+        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent openPi = PendingIntent.getActivity(this, 0, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT);
+        b.setContentIntent(openPi);
+
+        if (Build.VERSION.SDK_INT >= 26) {
+            b.addAction(new Action.Builder(android.R.drawable.ic_menu_view,
+                    getString(R.string.notification_open), openPi).build());
+            Intent stopIntent = new Intent(this, RServerService.class);
+            stopIntent.setAction(ACTION_STOP);
+            PendingIntent stopPi = PendingIntent.getService(this, 1, stopIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT);
+            b.addAction(new Action.Builder(android.R.drawable.ic_menu_view,
+                    getString(R.string.action_stop), stopPi).build());
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         }

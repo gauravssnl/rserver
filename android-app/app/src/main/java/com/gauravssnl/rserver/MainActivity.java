@@ -13,6 +13,7 @@ import android.os.IBinder;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -26,13 +27,22 @@ public class MainActivity extends Activity implements LogStore.Listener {
     private TextView statusDetail;
     private TextView logsView;
     private ScrollView logScroll;
-    private Button toggleButton;
+    private EditText hostInput;
+    private EditText portInput;
+    private Button startStopButton;
+    private Button tabLogs;
+    private Button tabSettings;
+    private View logsGroup;
+    private View settingsGroup;
     private Switch decipherSwitch;
     private volatile boolean bound;
     private boolean autoScroll = true;
     private String lastRenderedLogs = "";
     private static final String PREFS = "rserver_prefs";
     private static final String KEY_DECIPHER_HTTPS = "decipher_https";
+    private static final String KEY_SELECTED_TAB = "selected_tab";
+    private static final String TAB_LOGS = "logs";
+    private static final String TAB_SETTINGS = "settings";
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override
@@ -55,8 +65,18 @@ public class MainActivity extends Activity implements LogStore.Listener {
         statusDetail = (TextView) findViewById(R.id.status_detail);
         logsView = (TextView) findViewById(R.id.logs);
         logScroll = (ScrollView) findViewById(R.id.log_scroll);
-        toggleButton = (Button) findViewById(R.id.toggle);
+        hostInput = (EditText) findViewById(R.id.host_input);
+        portInput = (EditText) findViewById(R.id.port_input);
+        startStopButton = (Button) findViewById(R.id.start_stop);
+        tabLogs = (Button) findViewById(R.id.tab_logs);
+        tabSettings = (Button) findViewById(R.id.tab_settings);
+        logsGroup = (View) findViewById(R.id.logs_group);
+        settingsGroup = (View) findViewById(R.id.settings_group);
         decipherSwitch = (Switch) findViewById(R.id.decipher_switch);
+
+        String savedTab = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getString(KEY_SELECTED_TAB, TAB_LOGS);
+        selectTab(TAB_SETTINGS.equals(savedTab));
         Button copy = (Button) findViewById(R.id.copy);
         Button share = (Button) findViewById(R.id.share);
         Button clear = (Button) findViewById(R.id.clear);
@@ -81,7 +101,7 @@ public class MainActivity extends Activity implements LogStore.Listener {
             }
         });
 
-        toggleButton.setOnClickListener(new View.OnClickListener() {
+        startStopButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (LogStore.get().isRunning()) {
@@ -114,8 +134,35 @@ public class MainActivity extends Activity implements LogStore.Listener {
             }
         });
 
+        tabLogs.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectTab(true);
+            }
+        });
+
+        tabSettings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectTab(false);
+            }
+        });
+
         renderLogs(LogStore.get().snapshot());
         renderStatus(LogStore.get().isRunning());
+    }
+
+    private void selectTab(boolean logs) {
+        tabLogs.setSelected(logs);
+        tabSettings.setSelected(!logs);
+        logsGroup.setVisibility(logs ? View.VISIBLE : View.GONE);
+        settingsGroup.setVisibility(logs ? View.GONE : View.VISIBLE);
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_SELECTED_TAB, logs ? TAB_LOGS : TAB_SETTINGS).apply();
+        if (logs) {
+            autoScroll = true;
+            scrollLogsToBottom();
+        }
     }
 
     private void startProxyService() {
@@ -126,8 +173,21 @@ public class MainActivity extends Activity implements LogStore.Listener {
             }
         }
         boolean decipher = decipherSwitch != null && decipherSwitch.isChecked();
+        String host = hostInput != null ? hostInput.getText().toString().trim() : "";
+        if (host.isEmpty()) {
+            host = "0.0.0.0";
+        }
+        int port = 8080;
+        if (portInput != null) {
+            try {
+                port = Integer.parseInt(portInput.getText().toString().trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
         Intent intent = new Intent(this, RServerService.class);
         intent.setAction(RServerService.ACTION_START);
+        intent.putExtra(RServerService.EXTRA_HOST, host);
+        intent.putExtra(RServerService.EXTRA_PORT, port);
         intent.putExtra(RServerService.EXTRA_DECIPHER_HTTPS, decipher);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent);
@@ -208,22 +268,34 @@ public class MainActivity extends Activity implements LogStore.Listener {
 
     private void renderStatus(boolean running) {
         boolean decipher = decipherSwitch != null && decipherSwitch.isChecked();
+        String host = "0.0.0.0";
+        int port = 8080;
+        if (hostInput != null) {
+            String h = hostInput.getText().toString().trim();
+            if (!h.isEmpty()) {
+                host = h;
+            }
+        }
+        if (portInput != null) {
+            try {
+                port = Integer.parseInt(portInput.getText().toString().trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
         if (running) {
             statusPill.setText(R.string.status_running);
             statusPill.setBackgroundResource(R.drawable.bg_status_pill_running);
             statusPill.setTextColor(getResources().getColor(R.color.md_status_running_fg));
-            statusDetail.setText("Proxy active on 0.0.0.0:8080. Decipher HTTPS: "
-                    + (decipher ? "on" : "off") + ".");
-            toggleButton.setText(R.string.action_stop);
-            toggleButton.setBackgroundResource(R.drawable.bg_primary_button);
+            statusDetail.setText("Proxy active on " + host + ":" + port
+                    + ". Decipher HTTPS: " + (decipher ? "on" : "off") + ".");
+            startStopButton.setText(R.string.action_stop);
         } else {
             statusPill.setText(R.string.status_stopped);
             statusPill.setBackgroundResource(R.drawable.bg_status_pill_stopped);
             statusPill.setTextColor(getResources().getColor(R.color.md_status_stopped_fg));
             statusDetail.setText("Tap Start to run rserver. Decipher HTTPS: "
                     + (decipher ? "on" : "off") + ".");
-            toggleButton.setText(R.string.action_start);
-            toggleButton.setBackgroundResource(R.drawable.bg_primary_button);
+            startStopButton.setText(R.string.action_start);
         }
         decipherSwitch.setEnabled(!running);
         decipherSwitch.setAlpha(running ? 0.5f : 1.0f);
@@ -252,13 +324,17 @@ public class MainActivity extends Activity implements LogStore.Listener {
         boolean atBottom = isNearBottom();
         logsView.setText(text);
         if (autoScroll || atBottom) {
-            logScroll.post(new Runnable() {
-                @Override
-                public void run() {
-                    logScroll.fullScroll(View.FOCUS_DOWN);
-                }
-            });
+            scrollLogsToBottom();
         }
+    }
+
+    private void scrollLogsToBottom() {
+        logScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                logScroll.fullScroll(View.FOCUS_DOWN);
+            }
+        });
     }
 
     private boolean isNearBottom() {

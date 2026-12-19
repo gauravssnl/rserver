@@ -15,14 +15,48 @@
         android:orientation="vertical"
         android:padding="14dp">
 
-        <TextView
-            android:id="@+id/title"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textColor="@color/md_text"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/app_name"
+                android:textColor="@color/md_text"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/start_stop"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_primary_button"
+                android:text="@string/action_start"
+                android:textAllCaps="false"
+                android:textColor="@color/md_on_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/status_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_status_pill_stopped"
+                android:paddingLeft="10dp"
+                android:paddingTop="5dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="5dp"
+                android:text="@string/status_stopped"
+                android:textColor="@color/md_status_stopped_fg"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/subtitle"
@@ -34,214 +68,298 @@
             android:textSize="12sp" />
 
         <LinearLayout
-            android:id="@+id/status_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical">
+            android:background="@drawable/bg_surface_card"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <Button
+                android:id="@+id/tab_logs"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:background="@drawable/tab_background"
+                android:minWidth="0dp"
+                android:text="@string/tab_logs"
+                android:textAllCaps="false"
+                android:textColor="@color/tab_text"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/tab_settings"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginLeft="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/tab_background"
+                android:minWidth="0dp"
+                android:text="@string/tab_settings"
+                android:textAllCaps="false"
+                android:textColor="@color/tab_text"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
             <LinearLayout
+                android:id="@+id/logs_group"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_surface_card"
+                android:orientation="vertical"
+                android:padding="12dp">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Proxy server"
-                        android:textColor="@color/md_text"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/address"
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/logs_title"
+                            android:textColor="@color/md_text"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/logs_subtitle"
+                            android:textColor="@color/md_text_muted"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/copy"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/server_address"
-                        android:textColor="@color/md_text_muted"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                        android:layout_height="34dp"
+                        android:minWidth="0dp"
+                        android:background="@drawable/bg_tonal_button"
+                        android:paddingLeft="12dp"
+                        android:paddingRight="12dp"
+                        android:text="@string/action_copy"
+                        android:textAllCaps="false"
+                        android:textColor="@color/md_on_primary_container"
+                        android:textSize="11sp" />
 
-                <TextView
-                    android:id="@+id/status_pill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_status_pill_stopped"
-                    android:paddingLeft="10dp"
-                    android:paddingTop="5dp"
-                    android:paddingRight="10dp"
-                    android:paddingBottom="5dp"
-                    android:text="@string/status_stopped"
-                    android:textColor="@color/md_status_stopped_fg"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/status_detail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Tap Start to run rserver and capture logs."
-                android:textColor="@color/md_text_muted"
-                android:textSize="12sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
+                    <Button
+                        android:id="@+id/share"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/decipher_https"
-                        android:textColor="@color/md_text"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:layout_height="34dp"
+                        android:layout_marginLeft="6dp"
+                        android:minWidth="0dp"
+                        android:background="@drawable/bg_tonal_button"
+                        android:paddingLeft="12dp"
+                        android:paddingRight="12dp"
+                        android:text="@string/action_share"
+                        android:textAllCaps="false"
+                        android:textColor="@color/md_on_primary_container"
+                        android:textSize="11sp" />
 
-                    <TextView
-                        android:id="@+id/decipher_subtitle"
+                    <Button
+                        android:id="@+id/clear"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/decipher_https_desc"
-                        android:textColor="@color/md_text_muted"
+                        android:layout_height="34dp"
+                        android:layout_marginLeft="6dp"
+                        android:minWidth="0dp"
+                        android:background="@drawable/bg_outline_button"
+                        android:paddingLeft="12dp"
+                        android:paddingRight="12dp"
+                        android:text="@string/action_clear"
+                        android:textAllCaps="false"
+                        android:textColor="@color/md_primary"
                         android:textSize="11sp" />
                 </LinearLayout>
 
-                <Switch
-                    android:id="@+id/decipher_switch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true" />
+                <ScrollView
+                    android:id="@+id/log_scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_log_panel"
+                    android:fillViewport="true"
+                    android:padding="2dp">
+
+                    <TextView
+                        android:id="@+id/logs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="12dp"
+                        android:text="@string/logs_empty"
+                        android:textColor="@color/md_log_text"
+                        android:textIsSelectable="true"
+                        android:textSize="11sp"
+                        android:typeface="monospace"
+                        android:lineSpacingExtra="2dp" />
+                </ScrollView>
             </LinearLayout>
 
-            <Button
-                android:id="@+id/toggle"
+            <LinearLayout
+                android:id="@+id/settings_group"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_primary_button"
-                android:text="@string/action_start"
-                android:textAllCaps="false"
-                android:textColor="@color/md_on_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </LinearLayout>
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:visibility="gone">
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginLeft="12dp"
-        android:layout_weight="58"
-        android:background="@drawable/bg_surface_card"
-        android:orientation="vertical"
-        android:padding="14dp">
+                <ScrollView
+                    android:id="@+id/settings_scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fillViewport="true">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
 
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/logs_title"
-                android:textColor="@color/md_text"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                        <LinearLayout
+                            android:id="@+id/status_card"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_surface_card"
+                            android:orientation="vertical"
+                            android:padding="14dp">
 
-            <Button
-                android:id="@+id/copy"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:minWidth="0dp"
-                android:background="@drawable/bg_tonal_button"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:text="@string/action_copy"
-                android:textAllCaps="false"
-                android:textColor="@color/md_on_primary_container"
-                android:textSize="11sp" />
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
 
-            <Button
-                android:id="@+id/share"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginLeft="6dp"
-                android:minWidth="0dp"
-                android:background="@drawable/bg_tonal_button"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:text="@string/action_share"
-                android:textAllCaps="false"
-                android:textColor="@color/md_on_primary_container"
-                android:textSize="11sp" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_proxy_title"
+                                    android:textColor="@color/md_text"
+                                    android:textSize="16sp"
+                                    android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/clear"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginLeft="6dp"
-                android:minWidth="0dp"
-                android:background="@drawable/bg_outline_button"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:text="@string/action_clear"
-                android:textAllCaps="false"
-                android:textColor="@color/md_primary"
-                android:textSize="11sp" />
-        </LinearLayout>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="@string/host_label"
+                                    android:textColor="@color/md_text"
+                                    android:textSize="12sp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="stdout/stderr from the rserver process"
-            android:textColor="@color/md_text_muted"
-            android:textSize="11sp" />
+                                <EditText
+                                    android:id="@+id/host_input"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/host_hint"
+                                    android:inputType="text"
+                                    android:textSize="13sp" />
 
-        <ScrollView
-            android:id="@+id/log_scroll"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="10dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_log_panel"
-            android:fillViewport="true"
-            android:padding="2dp">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="@string/port_label"
+                                    android:textColor="@color/md_text"
+                                    android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/logs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="12dp"
-                android:text="@string/logs_empty"
-                android:textColor="@color/md_log_text"
-                android:textIsSelectable="true"
-                android:textSize="11sp"
-                android:typeface="monospace"
-                android:lineSpacingExtra="2dp" />
-        </ScrollView>
+                                <EditText
+                                    android:id="@+id/port_input"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/port_hint"
+                                    android:inputType="number"
+                                    android:textSize="13sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/status_detail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="@string/status_hint"
+                                android:textColor="@color/md_text_muted"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginLeft="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_surface_card"
+                            android:orientation="vertical"
+                            android:padding="14dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_tls_title"
+                                android:textColor="@color/md_text"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/decipher_https"
+                                        android:textColor="@color/md_text"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/decipher_subtitle"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/decipher_https_desc"
+                                        android:textColor="@color/md_text_muted"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <Switch
+                                    android:id="@+id/decipher_switch"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:checked="true" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="@string/ca_info"
+                                android:textColor="@color/md_text_muted"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 
 </LinearLayout>

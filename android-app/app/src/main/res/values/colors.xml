@@ -9,6 +9,7 @@
     <color name="md_on_primary">#FFFFFF</color>
     <color name="md_primary_container">#CDEBDD</color>
     <color name="md_on_primary_container">#0B3D29</color>
+    <color name="md_on_surface_variant">#49454F</color>
     <color name="md_error">#B3261E</color>
     <color name="md_on_error">#FFFFFF</color>
     <color name="md_error_container">#F9DEDC</color>
