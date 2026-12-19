@@ -40,7 +40,9 @@ public final class LogStore {
     }
 
     public synchronized void addListener(Listener listener) {
-        listeners.add(listener);
+        if (!listeners.contains(listener)) {
+            listeners.add(listener);
+        }
         listener.onLogsChanged(snapshot());
     }
 
@@ -60,7 +62,11 @@ public final class LogStore {
     private void notifyListeners() {
         List<String> copy = snapshot();
         for (Listener listener : new ArrayList<Listener>(listeners)) {
-            listener.onLogsChanged(copy);
+            try {
+                listener.onLogsChanged(copy);
+            } catch (Throwable ignored) {
+                // Don't let one bad listener break logging for others.
+            }
         }
     }
 }

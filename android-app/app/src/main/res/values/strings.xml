@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RServer</string>
+    <string name="app_subtitle">Local proxy and log monitor</string>
+    <string name="status_running">Running</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="server_address">0.0.0.0:8080</string>
+    <string name="action_start">Start server</string>
+    <string name="action_stop">Stop server</string>
+    <string name="action_copy">Copy logs</string>
+    <string name="action_share">Share logs</string>
+    <string name="action_clear">Clear</string>
+    <string name="logs_title">Logs</string>
+    <string name="logs_hint">Server output will appear here.</string>
+    <string name="logs_empty">(no logs yet)</string>
+    <string name="logs_copied">Logs copied</string>
+    <string name="logs_empty_toast">No logs to copy yet</string>
+    <string name="share_logs">Share logs</string>
+    <string name="decipher_https">Decipher HTTPS</string>
+    <string name="decipher_https_desc">MITM TLS using app CA (requires CA trust for strict clients)</string>
 </resources>

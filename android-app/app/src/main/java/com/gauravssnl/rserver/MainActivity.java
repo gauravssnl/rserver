@@ -12,6 +12,9 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,9 +22,18 @@ import java.util.List;
 
 public class MainActivity extends Activity implements LogStore.Listener {
 
-    private TextView statusView;
+    private TextView statusPill;
+    private TextView statusDetail;
     private TextView logsView;
+    private ScrollView logScroll;
+    private Button toggleButton;
+    private Switch decipherSwitch;
     private volatile boolean bound;
+    private boolean autoScroll = true;
+    private String lastRenderedLogs = "";
+    private static final String PREFS = "rserver_prefs";
+    private static final String KEY_DECIPHER_HTTPS = "decipher_https";
+
     private final ServiceConnection connection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -39,53 +51,92 @@ public class MainActivity extends Activity implements LogStore.Listener {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        statusView = (TextView) findViewById(R.id.status);
+        statusPill = (TextView) findViewById(R.id.status_pill);
+        statusDetail = (TextView) findViewById(R.id.status_detail);
         logsView = (TextView) findViewById(R.id.logs);
-        // textIsSelectable installs a movement method that supports text selection;
-        // do not overwrite it with ScrollingMovementMethod or long-press copy stops working.
-        logsView.setTextIsSelectable(true);
-
-        Button start = (Button) findViewById(R.id.start);
-        Button stop = (Button) findViewById(R.id.stop);
+        logScroll = (ScrollView) findViewById(R.id.log_scroll);
+        toggleButton = (Button) findViewById(R.id.toggle);
+        decipherSwitch = (Switch) findViewById(R.id.decipher_switch);
         Button copy = (Button) findViewById(R.id.copy);
+        Button share = (Button) findViewById(R.id.share);
         Button clear = (Button) findViewById(R.id.clear);
 
-        start.setOnClickListener(new View.OnClickListener() {
+        boolean decipher = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_DECIPHER_HTTPS, true);
+        decipherSwitch.setChecked(decipher);
+        decipherSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
-            public void onClick(View v) {
-                startProxyService();
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_DECIPHER_HTTPS, isChecked).apply();
+                LogStore.get().add("[ui] decipher HTTPS " + (isChecked ? "enabled" : "disabled")
+                        + " (applies on next start)");
             }
         });
-        stop.setOnClickListener(new View.OnClickListener() {
+
+        logsView.setTextIsSelectable(true);
+        logsView.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
-            public void onClick(View v) {
-                stopProxyService();
+            public boolean onLongClick(View v) {
+                // Let the system text selection handle long-press; don't consume it.
+                return false;
             }
         });
+
+        toggleButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (LogStore.get().isRunning()) {
+                    stopProxyService();
+                } else {
+                    startProxyService();
+                }
+            }
+        });
+
         copy.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 copyLogs();
             }
         });
+
+        share.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                shareLogs();
+            }
+        });
+
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 LogStore.get().clear();
+                autoScroll = true;
             }
         });
+
+        renderLogs(LogStore.get().snapshot());
+        renderStatus(LogStore.get().isRunning());
     }
 
     private void startProxyService() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1001);
+            }
+        }
+        boolean decipher = decipherSwitch != null && decipherSwitch.isChecked();
         Intent intent = new Intent(this, RServerService.class);
         intent.setAction(RServerService.ACTION_START);
+        intent.putExtra(RServerService.EXTRA_DECIPHER_HTTPS, decipher);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent);
         } else {
             startService(intent);
         }
         bindService(new Intent(this, RServerService.class), connection, Context.BIND_AUTO_CREATE);
-        LogStore.get().add("[ui] start requested");
+        LogStore.get().add("[ui] start requested (decipher HTTPS=" + decipher + ")");
+        autoScroll = true;
     }
 
     private void stopProxyService() {
@@ -96,13 +147,35 @@ public class MainActivity extends Activity implements LogStore.Listener {
     }
 
     private void copyLogs() {
-        String text = logsView.getText().toString();
+        String text = currentLogText();
+        if (text.trim().isEmpty()) {
+            Toast.makeText(this, R.string.logs_empty_toast, Toast.LENGTH_SHORT).show();
+            return;
+        }
         ClipboardManager clipboard =
                 (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
             clipboard.setPrimaryClip(ClipData.newPlainText("rserver logs", text));
-            Toast.makeText(this, "Logs copied", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.logs_copied, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void shareLogs() {
+        String text = currentLogText();
+        if (text.trim().isEmpty()) {
+            Toast.makeText(this, R.string.logs_empty_toast, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_SUBJECT, "rserver logs");
+        send.putExtra(Intent.EXTRA_TEXT, text);
+        startActivity(Intent.createChooser(send, getString(R.string.share_logs)));
+    }
+
+    private String currentLogText() {
+        CharSequence text = logsView.getText();
+        return text == null ? "" : text.toString();
     }
 
     @Override
@@ -127,14 +200,73 @@ public class MainActivity extends Activity implements LogStore.Listener {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                statusView.setText(LogStore.get().isRunning()
-                        ? "Status: running (0.0.0.0:8080)" : "Status: stopped");
-                StringBuilder sb = new StringBuilder();
-                for (String line : logs) {
-                    sb.append(line).append('\n');
-                }
-                logsView.setText(sb.toString());
+                renderStatus(LogStore.get().isRunning());
+                renderLogs(logs);
             }
         });
+    }
+
+    private void renderStatus(boolean running) {
+        boolean decipher = decipherSwitch != null && decipherSwitch.isChecked();
+        if (running) {
+            statusPill.setText(R.string.status_running);
+            statusPill.setBackgroundResource(R.drawable.bg_status_pill_running);
+            statusPill.setTextColor(getResources().getColor(R.color.md_status_running_fg));
+            statusDetail.setText("Proxy active on 0.0.0.0:8080. Decipher HTTPS: "
+                    + (decipher ? "on" : "off") + ".");
+            toggleButton.setText(R.string.action_stop);
+            toggleButton.setBackgroundResource(R.drawable.bg_primary_button);
+        } else {
+            statusPill.setText(R.string.status_stopped);
+            statusPill.setBackgroundResource(R.drawable.bg_status_pill_stopped);
+            statusPill.setTextColor(getResources().getColor(R.color.md_status_stopped_fg));
+            statusDetail.setText("Tap Start to run rserver. Decipher HTTPS: "
+                    + (decipher ? "on" : "off") + ".");
+            toggleButton.setText(R.string.action_start);
+            toggleButton.setBackgroundResource(R.drawable.bg_primary_button);
+        }
+        decipherSwitch.setEnabled(!running);
+        decipherSwitch.setAlpha(running ? 0.5f : 1.0f);
+    }
+
+    private void renderLogs(List<String> logs) {
+        String text;
+        if (logs == null || logs.isEmpty()) {
+            text = getString(R.string.logs_empty);
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < logs.size(); i++) {
+                sb.append(logs.get(i));
+                if (i < logs.size() - 1) {
+                    sb.append('\n');
+                }
+            }
+            text = sb.toString();
+        }
+
+        if (text.equals(lastRenderedLogs)) {
+            return;
+        }
+        lastRenderedLogs = text;
+
+        boolean atBottom = isNearBottom();
+        logsView.setText(text);
+        if (autoScroll || atBottom) {
+            logScroll.post(new Runnable() {
+                @Override
+                public void run() {
+                    logScroll.fullScroll(View.FOCUS_DOWN);
+                }
+            });
+        }
+    }
+
+    private boolean isNearBottom() {
+        View child = logScroll.getChildAt(0);
+        if (child == null) {
+            return true;
+        }
+        int diff = child.getBottom() - (logScroll.getHeight() + logScroll.getScrollY());
+        return diff <= 120;
     }
 }

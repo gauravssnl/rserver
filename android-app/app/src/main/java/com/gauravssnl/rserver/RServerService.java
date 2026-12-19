@@ -22,6 +22,7 @@ public class RServerService extends Service {
     public static final String ACTION_STOP = "com.gauravssnl.rserver.action.STOP";
     public static final String EXTRA_HOST = "host";
     public static final String EXTRA_PORT = "port";
+    public static final String EXTRA_DECIPHER_HTTPS = "decipher_https";
 
     private static final String CHANNEL_ID = "rserver";
     private static final int NOTIFICATION_ID = 1;
@@ -55,12 +56,13 @@ public class RServerService extends Service {
             String host = intent != null && intent.getStringExtra(EXTRA_HOST) != null
                     ? intent.getStringExtra(EXTRA_HOST) : "0.0.0.0";
             int port = intent != null ? intent.getIntExtra(EXTRA_PORT, 8080) : 8080;
-            startProxy(host, port);
+            boolean decipherHttps = intent == null || intent.getBooleanExtra(EXTRA_DECIPHER_HTTPS, true);
+            startProxy(host, port, decipherHttps);
         }
         return START_STICKY;
     }
 
-    private void startProxy(final String host, final int port) {
+    private void startProxy(final String host, final int port, final boolean decipherHttps) {
         try {
             final File binary = ensureBinary();
             final File caCert = new File(getFilesDir(), "rserver-ca.crt");
@@ -70,7 +72,7 @@ public class RServerService extends Service {
                     binary.getAbsolutePath(),
                     "--host", host,
                     "--port", String.valueOf(port),
-                    "--decipher-https", "true",
+                    "--decipher-https", decipherHttps ? "true" : "false",
                     "--ca-cert-path", caCert.getAbsolutePath(),
                     "--ca-key-path", caKey.getAbsolutePath()
             );
@@ -82,9 +84,11 @@ public class RServerService extends Service {
             process = pb.start();
             LogStore.get().setRunning(true);
             LogStore.get().add("[app] started: " + binary.getAbsolutePath()
-                    + " --host " + host + " --port " + port);
+                    + " --host " + host + " --port " + port
+                    + " --decipher-https " + decipherHttps);
             LogStore.get().add("[app] CA cert: " + caCert.getAbsolutePath());
-            updateNotification("RServer proxy running on " + host + ":" + port);
+            updateNotification("RServer proxy running on " + host + ":" + port
+                    + (decipherHttps ? " (decipher)" : " (tunnel)"));
 
             final Process runningProcess = process;
             Thread reader = new Thread(new Runnable() {
